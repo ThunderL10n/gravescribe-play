@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>Gravescribe</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #242424;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		
+#lock {
+	position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center;
+	background: #120f14; font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif; color: #e8dcc4;
+}
+#lock form { display: flex; flex-direction: column; gap: 0.75rem; width: min(20rem, 85vw); text-align: center; }
+#lock h1 { margin: 0 0 0.5rem; font-size: 1.6rem; letter-spacing: 0.05em; color: #e2b85c; }
+#lock h1 img { width: 100%; height: auto; image-rendering: pixelated; display: block; }
+#lock input[type=password] {
+	font-size: 1.1rem; padding: 0.6rem; border-radius: 0.4rem; border: 1px solid #6b5a45; background: #1d1820; color: #f2e8d6;
+}
+#lock button { font-size: 1.1rem; padding: 0.6rem; border-radius: 0.4rem; border: 0; background: #e2b85c; color: #1d1820; cursor: pointer; }
+#lock button:disabled { opacity: 0.6; cursor: default; }
+#lock label { font-size: 0.9rem; opacity: 0.85; }
+#lock-hint { font-size: 0.85rem; opacity: 0.7; margin: 0; }
+#lock-msg { min-height: 1.3em; font-size: 0.95rem; color: #e8a0a0; }
+#lock progress { width: 100%; display: none; }
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<meta name="apple-mobile-web-app-capable" content="yes">
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="lock">
+			<form id="lock-form">
+				<h1><img src="data:image/png;base64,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" alt="Gravescribe"></h1>
+				<input id="lock-pass" type="password" autocomplete="current-password" placeholder="Password" required>
+				<label><input id="lock-remember" type="checkbox" checked> Remember on this device</label>
+				<button id="lock-go" type="submit">Play</button>
+				<progress id="lock-progress"></progress>
+				<div id="lock-msg"></div>
+				<p id="lock-hint">Playtesters: the password is pinned in #playtest-builds on the Gravescribe Discord.</p>
+			</form>
+		</div>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--false fullsize--true use-filter--true" alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":39595900,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+function startGame() {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}
+
+(function () {
+	const LOCK_KEY = 'gravescribe-web-pass';
+	const form = document.getElementById('lock-form');
+	const pass = document.getElementById('lock-pass');
+	const remember = document.getElementById('lock-remember');
+	const go = document.getElementById('lock-go');
+	const bar = document.getElementById('lock-progress');
+	const msg = document.getElementById('lock-msg');
+	const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+	let lock = null;
+
+	async function deriveKey(password) {
+		const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+		return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(lock.salt), iterations: lock.iterations },
+			base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+	}
+
+	async function download(url, size) {
+		const res = await fetch(url, { cache: 'no-cache' });
+		if (!res.ok) throw new Error('Download failed (' + res.status + ')');
+		const reader = res.body.getReader();
+		const out = new Uint8Array(size);
+		let at = 0;
+		bar.style.display = 'block';
+		bar.max = size;
+		for (;;) {
+			const { done, value } = await reader.read();
+			if (done) break;
+			out.set(value, at);
+			at += value.length;
+			bar.value = at;
+		}
+		return out.subarray(0, at);
+	}
+
+	async function unlock(password) {
+		go.disabled = true;
+		msg.textContent = '';
+		try {
+			if (lock === null) lock = await (await fetch('lock.json', { cache: 'no-cache' })).json();
+			const key = await deriveKey(password);
+			try {
+				await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(lock.check.iv) }, key, b64(lock.check.data));
+			} catch (e) {
+				throw new Error('Wrong password.');
+			}
+			try {
+				if (remember.checked) localStorage.setItem(LOCK_KEY, password); else localStorage.removeItem(LOCK_KEY);
+			} catch (e) { /* storage blocked: just don't remember */ }
+			msg.style.color = '#e8dcc4';
+			msg.textContent = 'Loading...';
+			const enc = await download('index.pck.enc', lock.encSize);
+			msg.textContent = 'Unlocking...';
+			const pck = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: enc.subarray(0, 12) }, key, enc.subarray(12));
+			const realFetch = window.fetch.bind(window);
+			window.fetch = function (input, init) {
+				const url = typeof input === 'string' ? input : input.url;
+				if (/(^|\/)index\.pck(\?|$)/.test(url)) {
+					return Promise.resolve(new Response(pck, { headers: { 'Content-Length': String(pck.byteLength) } }));
+				}
+				return realFetch(input, init);
+			};
+			document.getElementById('lock').remove();
+			startGame();
+		} catch (e) {
+			msg.style.color = '#e8a0a0';
+			msg.textContent = e && e.message ? e.message : String(e);
+			bar.style.display = 'none';
+			go.disabled = false;
+		}
+	}
+
+	form.addEventListener('submit', (ev) => {
+		ev.preventDefault();
+		unlock(pass.value);
+	});
+	let saved = null;
+	try { saved = localStorage.getItem(LOCK_KEY); } catch (e) { /* no storage */ }
+	if (saved) {
+		pass.value = saved;
+		unlock(saved);
+	} else {
+		pass.focus();
+	}
+}());
+		</script>
+	</body>
+</html>
+
